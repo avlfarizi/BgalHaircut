@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BgalHaircut — Antrian Pelanggan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold: #C9973A;
+      --gold-light: #E8B95A;
+      --gold-dim: #7A5A1E;
+      --noir: #0A0A0A;
+      --surface: #131313;
+      --surface-2: #1C1C1C;
+      --border: #2A2A2A;
+      --text-primary: #F0EBE0;
+      --text-muted: #7A7065;
+      --green: #2ECC71;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overscroll-behavior: none;
+    }
+
+    body {
+      background-color: var(--noir);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.35;
+    }
+
+    /* Radial glow bg */
+    .bg-glow {
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(201,151,58,0.06) 0%, transparent 70%);
+      top: -100px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .playfair { font-family: 'Playfair Display', serif; }
+
+    /* Gold gradient text */
+    .gold-text {
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, #A07828 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Big number display ── */
+    .big-number {
+      font-family: 'Playfair Display', serif;
+      font-weight: 900;
+      font-size: clamp(6rem, 28vw, 10rem);
+      line-height: 1;
+      letter-spacing: -6px;
+      background: linear-gradient(160deg, var(--gold-light) 0%, var(--gold) 45%, #7A5A1E 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: numberReveal 0.5s ease forwards;
+    }
+
+    @keyframes numberReveal {
+      from { opacity: 0; transform: scale(0.9); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    /* ── Ring decoration around big number ── */
+    .ring-decoration {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-decoration::before {
+      content: '';
+      position: absolute;
+      inset: -16px;
+      border-radius: 50%;
+      border: 1px solid rgba(201,151,58,0.15);
+      animation: ringPulse 3s ease-in-out infinite;
+    }
+
+    .ring-decoration::after {
+      content: '';
+      position: absolute;
+      inset: -36px;
+      border-radius: 50%;
+      border: 1px solid rgba(201,151,58,0.07);
+      animation: ringPulse 3s ease-in-out infinite 0.5s;
+    }
+
+    @keyframes ringPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%       { transform: scale(1.03); opacity: 0.6; }
+    }
+
+    /* ── Your ticket card ── */
+    .ticket-card {
+      background: linear-gradient(145deg, #171208 0%, #0F0C04 100%);
+      border: 1px solid var(--gold-dim);
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ticket-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    /* Dashed separator */
+    .ticket-divider {
+      border-top: 2px dashed rgba(201,151,58,0.2);
+      margin: 0 -1.5rem;
+    }
+
+    /* Punch holes */
+    .ticket-card::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 32px;
+      background: var(--noir);
+      border-radius: 0 16px 16px 0;
+      left: -1px;
+    }
+
+    .punch-right {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 32px;
+      background: var(--noir);
+      border-radius: 16px 0 0 16px;
+      right: -1px;
+    }
+
+    /* ── Main CTA button ── */
+    .btn-ambil {
+      background: linear-gradient(135deg, var(--gold) 0%, #A07828 100%);
+      color: #0A0A0A;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.5px;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+      padding: 1.15rem;
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-ambil::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn-ambil:active {
+      transform: scale(0.98);
+      box-shadow: 0 0 30px rgba(201,151,58,0.4);
+    }
+
+    .btn-ambil:hover::before { opacity: 1; }
+
+    /* ── Status states ── */
+    #view-belum-daftar, #view-sudah-daftar { display: none; }
+    #view-belum-daftar.aktif, #view-sudah-daftar.aktif { display: block; }
+
+    /* ── Progress bar ── */
+    .progress-track {
+      background: var(--surface-2);
+      border-radius: 999px;
+      height: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+      border-radius: 999px;
+      transition: width 1s ease;
+    }
+
+    /* ── Position dots ── */
+    .position-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background 0.3s ease;
+    }
+
+    .position-dot.done  { background: var(--gold); }
+    .position-dot.active {
+      background: var(--gold-light);
+      box-shadow: 0 0 0 3px rgba(201,151,58,0.25);
+    }
+
+    /* ── Barber pole stripe header accent ── */
+    .pole-stripe {
+      height: 3px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--gold) 0px,
+        var(--gold) 12px,
+        transparent 12px,
+        transparent 18px,
+        #8B0000 18px,
+        #8B0000 30px,
+        transparent 30px,
+        transparent 36px
+      );
+      opacity: 0.6;
+    }
+
+    /* ── Animated scissors ── */
+    @keyframes snip {
+      0%, 90%, 100% { transform: rotate(0deg); }
+      95% { transform: rotate(-20deg); }
+    }
+
+    .scissors-icon { animation: snip 4s infinite; display: inline-block; }
+
+    /* ── Status badge ── */
+    .status-badge-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(46,204,113,0.1);
+      border: 1px solid rgba(46,204,113,0.3);
+      color: var(--green);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .live-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: livePulse 1.5s infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ── Info row ── */
+    .info-row {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    /* ── Loading skeleton ── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 2px;
+      height: 12px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ── Success flash ── */
+    @keyframes successFlash {
+      0%, 100% { background: transparent; }
+      50% { background: rgba(201,151,58,0.05); }
+    }
+
+    .success-animate { animation: successFlash 0.6s ease; }
+
+    /* Tap bounce on CTA */
+    @keyframes tapBounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(0.96); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Glow background -->
+  <div class="bg-glow"></div>
+
+  <!-- ═══════════════════ HEADER ═══════════════════ -->
+  <div class="pole-stripe"></div>
+
+  <header class="relative z-10 px-5 py-4 flex items-center justify-between" style="background: rgba(10,10,10,0.8); backdrop-filter: blur(12px);">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 flex items-center justify-center" style="border: 1px solid rgba(201,151,58,0.3); border-radius: 2px;">
+        <span class="scissors-icon" style="font-size: 1rem;">✂</span>
+      </div>
+      <div>
+        <h1 class="playfair gold-text font-black text-lg leading-none tracking-tight">BgalHaircut</h1>
+        <p class="text-xs" style="color: var(--text-muted); letter-spacing: 1px;">BARBER SHOP</p>
+      </div>
+    </div>
+
+    <div class="status-badge-live">
+      <span class="live-dot"></span>
+      LIVE
+    </div>
+  </header>
+
+  <!-- ═══════════════════ MAIN CONTENT ═══════════════════ -->
+  <main class="relative z-10 px-5 pt-6 pb-10 flex flex-col gap-6 max-w-sm mx-auto">
+
+    <!-- ── NOW SERVING SECTION ── -->
+    <section class="text-center">
+      <p class="text-xs font-medium uppercase tracking-widest mb-5" style="color: var(--text-muted); letter-spacing: 3px;">Sedang Dilayani</p>
+
+      <!-- Big number display -->
+      <div class="flex flex-col items-center justify-center mb-3">
+        <div class="ring-decoration mb-2">
+          <p class="big-number" id="display-sedang-dilayani">—</p>
+        </div>
+        <p class="text-sm mt-8" style="color: var(--text-muted)">Antrian ke-<span id="display-nama-sedang" style="color: var(--text-primary); font-weight: 600;">—</span></p>
+      </div>
+
+      <!-- Progress indication -->
+      <div class="mt-6 px-2">
+        <div class="flex items-center justify-between text-xs mb-2" style="color: var(--text-muted);">
+          <span>Antrian #1</span>
+          <span id="progress-label">—</span>
+          <span id="antrian-terakhir">—</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-bar" style="width: 0%"></div>
+        </div>
+        <p class="text-center text-xs mt-2" style="color: var(--text-muted)">
+          <span id="antrian-menunggu">—</span> orang menunggu
+        </p>
+      </div>
+    </section>
+
+    <!-- Divider -->
+    <div class="flex items-center gap-3">
+      <div class="flex-1 h-px" style="background: var(--border)"></div>
+      <span style="color: var(--text-muted); font-size: 0.7rem; letter-spacing: 2px;">GILIRAN ANDA</span>
+      <div class="flex-1 h-px" style="background: var(--border)"></div>
+    </div>
+
+    <!-- ════════ STATE: BELUM DAFTAR ════════ -->
+    <section id="view-belum-daftar" class="aktif">
+
+      <!-- Illustration text -->
+      <div class="text-center mb-6">
+        <p class="text-base font-medium" style="color: var(--text-primary)">Belum Punya Nomor Antrian?</p>
+        <p class="text-sm mt-1" style="color: var(--text-muted)">Ambil antrian digital sekarang dan pantau giliran Anda secara langsung.</p>
+      </div>
+
+      <!-- Features mini list -->
+      <div class="space-y-2 mb-7">
+        <div class="info-row">
+          <div class="flex items-center gap-3">
+            <span style="color: var(--gold)">📱</span>
+            <span class="text-sm" style="color: var(--text-muted)">Pantau antrian real-time</span>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9973A" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+        <div class="info-row">
+          <div class="flex items-center gap-3">
+            <span style="color: var(--gold)">⏱</span>
+            <span class="text-sm" style="color: var(--text-muted)">Estimasi waktu tunggu</span>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9973A" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+        <div class="info-row">
+          <div class="flex items-center gap-3">
+            <span style="color: var(--gold)">🔔</span>
+            <span class="text-sm" style="color: var(--text-muted)">Notifikasi saat giliran dekat</span>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9973A" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+      </div>
+
+      <!-- Input nama -->
+      <div class="mb-4">
+        <label class="block text-xs font-medium uppercase tracking-widest mb-2" style="color: var(--text-muted); letter-spacing: 2px;">Nama Anda</label>
+        <input
+          id="input-nama-pelanggan"
+          type="text"
+          placeholder="Masukkan nama Anda..."
+          style="
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border-radius: 2px;
+            transition: border-color 0.2s;
+          "
+          onfocus="this.style.borderColor='var(--gold-dim)'"
+          onblur="this.style.borderColor='var(--border)'"
+        />
+      </div>
+
+      <!-- CTA Button -->
+      <button class="btn-ambil" onclick="ambilAntrian()">
+        <span class="relative z-10 flex items-center justify-center gap-3">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <rect x="9" y="2" width="6" height="4" rx="1"/>
+            <path d="M9 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2h-3"/>
+            <path d="M12 11v6M9 14h6"/>
+          </svg>
+          Ambil Antrian
+        </span>
+      </button>
+
+      <p class="text-center text-xs mt-4" style="color: var(--text-muted)">Gratis · Tanpa daftar akun</p>
+    </section>
+
+    <!-- ════════ STATE: SUDAH DAFTAR ════════ -->
+    <section id="view-sudah-daftar">
+
+      <!-- Ticket Card -->
+      <div class="ticket-card px-6 py-5 mx-auto w-full">
+        <div class="punch-right"></div>
+
+        <!-- Ticket header -->
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <p class="text-xs uppercase tracking-widest" style="color: var(--text-muted); letter-spacing: 2px;">Tiket Antrian</p>
+            <p class="playfair font-bold text-lg gold-text mt-0.5">BgalHaircut</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs" style="color: var(--text-muted)">Bergabung</p>
+            <p class="text-sm font-semibold" id="waktu-daftar" style="color: var(--text-primary)">--:--</p>
+          </div>
+        </div>
+
+        <div class="ticket-divider mb-4"></div>
+
+        <!-- Nomor antrian user -->
+        <div class="text-center py-2">
+          <p class="text-xs uppercase tracking-widest mb-1" style="color: var(--text-muted); letter-spacing: 2px;">Nomor Antrian Anda</p>
+          <p class="playfair font-black" id="nomor-antrian-user" style="font-size: 4.5rem; line-height: 1; letter-spacing: -3px; color: var(--gold-light);">—</p>
+          <p class="text-sm font-medium mt-1" id="nama-user-display" style="color: var(--text-primary)">—</p>
+        </div>
+
+        <div class="ticket-divider mt-4 mb-4"></div>
+
+        <!-- Stats row -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="text-center">
+            <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted); font-size: 0.65rem; letter-spacing: 2px;">Posisi</p>
+            <p class="playfair font-bold text-2xl" id="posisi-antrian" style="color: var(--text-primary)">—</p>
+            <p class="text-xs" style="color: var(--text-muted)">dari depan</p>
+          </div>
+          <div class="text-center">
+            <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted); font-size: 0.65rem; letter-spacing: 2px;">Estimasi Tunggu</p>
+            <p class="playfair font-bold text-2xl" id="estimasi-menit" style="color: var(--gold)">—</p>
+            <p class="text-xs" style="color: var(--text-muted)">menit lagi</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status alert -->
+      <div id="status-alert" class="mt-4 px-4 py-3 rounded-sm flex items-center gap-3 text-sm"
+           style="background: rgba(201,151,58,0.07); border: 1px solid rgba(201,151,58,0.2); border-radius: 2px; display: none !important;">
+        <span style="font-size: 1.2rem;">🔔</span>
+        <p id="status-alert-text" style="color: var(--text-primary)"></p>
+      </div>
+
+      <!-- Posisi dots visual -->
+      <div class="mt-5">
+        <p class="text-xs text-center mb-3 uppercase tracking-widest" style="color: var(--text-muted); letter-spacing: 2px;">Posisi Anda dalam Antrian</p>
+        <div class="flex items-center justify-center gap-2 flex-wrap" id="position-dots">
+          <!-- Diisi JavaScript -->
+        </div>
+      </div>
+
+      <!-- Cancel / refresh -->
+      <div class="flex gap-3 mt-6">
+        <button
+          onclick="batalkanAntrian()"
+          class="flex-1 py-3 text-sm font-medium transition-all"
+          style="
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            border-radius: 2px;
+            cursor: pointer;
+          "
+          onmouseover="this.style.borderColor='#8B0000'; this.style.color='#FF6B6B';"
+          onmouseout="this.style.borderColor='var(--border)'; this.style.color='var(--text-muted)';"
+        >
+          Batalkan Antrian
+        </button>
+        <button
+          onclick="refreshStatus()"
+          class="flex-1 py-3 text-sm font-medium transition-all flex items-center justify-center gap-2"
+          style="
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: 2px;
+            cursor: pointer;
+          "
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" id="refresh-icon">
+            <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+          Refresh
+        </button>
+      </div>
+
+      <p class="text-center text-xs mt-5 leading-relaxed" style="color: var(--text-muted)">
+        Harap tetap berada di sekitar lokasi.<br/>
+        Halaman ini memperbarui otomatis setiap 30 detik.
+      </p>
+
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════ FOOTER ═══════════════════ -->
+  <footer class="relative z-10 text-center pb-8 px-5">
+    <div class="flex items-center justify-center gap-3 mb-3">
+      <div class="flex-1 h-px" style="background: var(--border); max-width: 60px;"></div>
+      <span class="scissors-icon" style="color: var(--text-muted); font-size: 0.9rem;">✂</span>
+      <div class="flex-1 h-px" style="background: var(--border); max-width: 60px;"></div>
+    </div>
+    <p class="text-xs" style="color: var(--text-muted)">© 2025 BgalHaircut · Sistem Antrian Digital</p>
+  </footer>
+
+  <!-- ═══════════════════ JAVASCRIPT ═══════════════════ -->
+  <!-- ═══════════════════ JAVASCRIPT FIREBASE ═══════════════════ -->
+  <script type="module">
+    // 1. Import Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, push, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // 2. Konfigurasi Firebase Lo
+    const firebaseConfig = {
+      apiKey: "AIzaSyAgn3jOBGkUVETSLwM-agsu4-4ViuZsc8w",
+      authDomain: "bgalhaircut-app.firebaseapp.com",
+      databaseURL: "https://bgalhaircut-app-default-rtdb.firebaseio.com",
+      projectId: "bgalhaircut-app",
+      storageBucket: "bgalhaircut-app.firebasestorage.app",
+      messagingSenderId: "557394920675",
+      appId: "1:557394920675:web:ebfdb509d5605dc3b671d6"
+    };
+
+    // 3. Inisialisasi
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // 4. State Lokal
+    let state = {
+      sedangDilayaniObj: null,
+      antrianList: [],
+      pelangganSaya: null,
+      nomorBerikutnya: 1
+    };
+
+    // 5. Cek Local Storage (Supaya antrian gak hilang saat di-refresh)
+    const saved = localStorage.getItem('bgal_antrian');
+    if (saved) state.pelangganSaya = JSON.parse(saved);
+
+    // 6. Listener Database Real-time
+    onValue(ref(db, 'sedangDilayani'), (snap) => {
+      state.sedangDilayaniObj = snap.val();
+      render();
+    });
+
+    onValue(ref(db, 'antrian'), (snap) => {
+      const data = snap.val();
+      state.antrianList = data ? Object.entries(data).map(([key, val]) => ({ key, ...val })) : [];
+      
+      // Auto-hapus sesi jika antrian pelanggan saya sudah tidak ada di database 
+      // (Artinya sudah selesai dicukur atau dibatalkan oleh Barber)
+      if (state.pelangganSaya) {
+        const masihDiAntrian = state.antrianList.find(a => a.nomorAntrian === state.pelangganSaya.nomorAntrian);
+        const sedangDiKursi = state.sedangDilayaniObj?.nomorAntrian === state.pelangganSaya.nomorAntrian;
+        
+        if (!masihDiAntrian && !sedangDiKursi) {
+            localStorage.removeItem('bgal_antrian');
+            state.pelangganSaya = null;
+        }
+      }
+      render();
+    });
+
+    onValue(ref(db, 'meta/nomorBerikutnya'), (snap) => {
+      state.nomorBerikutnya = snap.val() || 1;
+    });
+
+    // 7. Fungsi Render UI
+    function formatWaktu(dateStr) {
+      if (!dateStr) return '--:--';
+      return new Date(dateStr).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function render() {
+      // Data Umum
+      const nomorSedang = state.sedangDilayaniObj ? state.sedangDilayaniObj.nomorAntrian : '—';
+      document.getElementById('display-sedang-dilayani').textContent = nomorSedang;
+      document.getElementById('display-nama-sedang').textContent = state.sedangDilayaniObj ? state.sedangDilayaniObj.nama : '—';
+      document.getElementById('antrian-menunggu').textContent = state.antrianList.length;
+      document.getElementById('antrian-terakhir').textContent = state.antrianList.length > 0 ? `#${state.antrianList[state.antrianList.length - 1].nomorAntrian}` : '—';
+      document.getElementById('progress-label').textContent = nomorSedang !== '—' ? `#${nomorSedang}` : '—';
+
+      // Logika Tampilan (Belum Daftar vs Sudah Daftar)
+      const belum = document.getElementById('view-belum-daftar');
+      const sudah = document.getElementById('view-sudah-daftar');
+
+      if (!state.pelangganSaya) {
+        belum.style.display = 'block';
+        sudah.style.display = 'none';
+        document.getElementById('status-alert').style.setProperty('display', 'none', 'important');
+        return;
+      }
+
+      belum.style.display = 'none';
+      sudah.style.display = 'block';
+
+      // Hitung Posisi & Estimasi
+      const myNomor = state.pelangganSaya.nomorAntrian;
+      let posisi = 0;
+      
+      if (state.sedangDilayaniObj?.nomorAntrian === myNomor) {
+          posisi = 0; // Giliran sekarang
+      } else {
+          const idx = state.antrianList.findIndex(a => a.nomorAntrian === myNomor);
+          if (idx !== -1) posisi = idx + 1;
+      }
+
+      const estimasi = posisi * 15;
+
+      document.getElementById('nomor-antrian-user').textContent = `#${myNomor}`;
+      document.getElementById('nama-user-display').textContent  = state.pelangganSaya.nama;
+      document.getElementById('posisi-antrian').textContent    = posisi === 0 ? 'SEKARANG' : posisi;
+      document.getElementById('estimasi-menit').textContent    = estimasi;
+      document.getElementById('waktu-daftar').textContent      = formatWaktu(state.pelangganSaya.waktuDaftar);
+
+      // Alert Notifikasi
+      const alertEl = document.getElementById('status-alert');
+      if (posisi === 0) {
+        alertEl.style.setProperty('display', 'flex', 'important');
+        document.getElementById('status-alert-text').textContent = '🎉 Giliran Anda! Silakan menuju kursi cukur.';
+      } else if (posisi === 1) {
+        alertEl.style.setProperty('display', 'flex', 'important');
+        document.getElementById('status-alert-text').textContent = '⚡ Anda antrian berikutnya! Mohon bersiap.';
+      } else {
+        alertEl.style.setProperty('display', 'none', 'important');
+      }
+    }
+
+    // 8. Actions (Mendaftar & Membatalkan)
+    window.ambilAntrian = async function() {
+      const input = document.getElementById('input-nama-pelanggan');
+      const nama = input.value.trim();
+      
+      if (!nama) {
+        input.style.borderColor = '#8B0000';
+        input.placeholder = '⚠ Masukkan nama Anda dulu...';
+        input.focus();
+        setTimeout(() => { input.style.borderColor = 'var(--border)'; input.placeholder = 'Masukkan nama Anda...'; }, 2000);
+        return;
+      }
+
+      const tombol = document.querySelector('.btn-ambil');
+      tombol.innerHTML = 'Memproses...';
+      tombol.disabled = true;
+
+      const nomorBaru = state.nomorBerikutnya;
+      const pelangganBaru = {
+        nomorAntrian: nomorBaru,
+        nama,
+        layanan: 'potong', 
+        waktuDaftar: new Date().toISOString(),
+        tipe: 'digital'
+      };
+
+      try {
+          const newRef = push(ref(db, 'antrian'));
+          await set(newRef, pelangganBaru);
+          await set(ref(db, 'meta/nomorBerikutnya'), nomorBaru + 1);
+
+          // Simpan ke local storage HP
+          const saveObj = { ...pelangganBaru, key: newRef.key };
+          localStorage.setItem('bgal_antrian', JSON.stringify(saveObj));
+          state.pelangganSaya = saveObj;
+          
+          input.value = '';
+      } catch (error) {
+          console.error(error);
+          alert("Gagal koneksi ke server. Coba lagi.");
+      } finally {
+          tombol.innerHTML = 'Ambil Antrian';
+          tombol.disabled = false;
+      }
+    }
+
+    window.batalkanAntrian = async function() {
+      if (!confirm('Apakah Anda yakin ingin membatalkan antrian?')) return;
+      
+      if (state.pelangganSaya?.key) {
+          try {
+              await remove(ref(db, `antrian/${state.pelangganSaya.key}`));
+          } catch (e) {
+              console.error(e);
+          }
+      }
+      
+      localStorage.removeItem('bgal_antrian');
+      state.pelangganSaya = null;
+      render();
+    }
+
+    window.refreshStatus = function() {
+      const icon = document.getElementById('refresh-icon');
+      icon.style.transition = 'transform 0.6s ease';
+      icon.style.transform = 'rotate(360deg)';
+      setTimeout(() => {
+        icon.style.transform = 'rotate(0deg)';
+        icon.style.transition = 'none';
+      }, 700);
+      render(); // Sinkronisasi manual tampilan
+    }
+  </script>
+</body>
+</html>

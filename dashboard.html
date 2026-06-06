@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BgalHaircut — Dashboard Barber</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold: #C9973A;
+      --gold-light: #E8B95A;
+      --gold-dim: #7A5A1E;
+      --noir: #0A0A0A;
+      --surface: #131313;
+      --surface-2: #1C1C1C;
+      --surface-3: #252525;
+      --border: #2A2A2A;
+      --text-primary: #F0EBE0;
+      --text-muted: #7A7065;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--noir);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* Pinstripe background */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 39px,
+        rgba(201,151,58,0.03) 39px,
+        rgba(201,151,58,0.03) 40px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .playfair { font-family: 'Playfair Display', serif; }
+
+    /* Gold gradient text */
+    .gold-text {
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, #A07828 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Card styling */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+    }
+
+    /* Now serving card */
+    .serving-card {
+      background: linear-gradient(145deg, #171208 0%, #130F04 60%, #0C0C0C 100%);
+      border: 1px solid var(--gold-dim);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .serving-card::after {
+      content: '';
+      position: absolute;
+      top: -60%;
+      right: -20%;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(201,151,58,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Queue number display */
+    .queue-number {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(5rem, 12vw, 9rem);
+      font-weight: 900;
+      line-height: 1;
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 40%, #8A6220 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      letter-spacing: -4px;
+    }
+
+    /* Action buttons */
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold) 0%, #A07828 100%);
+      color: #0A0A0A;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 1.05rem;
+      letter-spacing: 0.5px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn-primary:hover::before { opacity: 1; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(201,151,58,0.35); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--gold);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.95rem;
+      letter-spacing: 0.3px;
+      border: 1px solid var(--gold-dim);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(201,151,58,0.08);
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    /* Queue list items */
+    .queue-item {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s ease;
+      animation: slideIn 0.3s ease forwards;
+    }
+
+    .queue-item:hover { background: var(--surface-2); }
+    .queue-item:last-child { border-bottom: none; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      backdrop-filter: blur(8px);
+      background: rgba(0,0,0,0.7);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      animation: slideUp 0.25s ease;
+      position: relative;
+    }
+
+    .modal-box::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Input field */
+    .input-field {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border-radius: 2px;
+    }
+
+    .input-field:focus {
+      border-color: var(--gold-dim);
+      box-shadow: 0 0 0 3px rgba(201,151,58,0.08);
+    }
+
+    .input-field::placeholder { color: var(--text-muted); }
+
+    /* Badge */
+    .badge {
+      background: rgba(201,151,58,0.12);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 2px;
+    }
+
+    /* Status dot */
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #2ECC71;
+      box-shadow: 0 0 0 3px rgba(46,204,113,0.2);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(46,204,113,0.2); }
+      50% { box-shadow: 0 0 0 6px rgba(46,204,113,0.1); }
+    }
+
+    /* Scissors decoration */
+    .scissors-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+    }
+
+    .scissors-line::before, .scissors-line::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border));
+    }
+
+    .scissors-line::before {
+      background: linear-gradient(90deg, transparent, var(--border));
+    }
+
+    .scissors-line::after {
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold-dim); }
+
+    /* Shimmer for empty state */
+    .empty-shimmer {
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 2rem 0;
+      font-size: 0.9rem;
+    }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--surface-2);
+      border: 1px solid var(--gold-dim);
+      border-left: 3px solid var(--gold);
+      padding: 0.85rem 1.25rem;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      z-index: 10000;
+      border-radius: 2px;
+      transform: translateX(120%);
+      transition: transform 0.3s ease;
+    }
+
+    .toast.show { transform: translateX(0); }
+  </style>
+</head>
+<body class="relative z-10">
+
+  <!-- ═══════════════════ HEADER ═══════════════════ -->
+  <header class="relative z-10 border-b" style="border-color: var(--border); background: rgba(10,10,10,0.95); backdrop-filter: blur(12px);">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <!-- Logo mark -->
+        <div class="w-10 h-10 flex items-center justify-center border" style="border-color: var(--gold-dim); border-radius: 2px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M5 3L7 21M19 3L17 21M7 12H17M3 7H21M3 17H21" stroke="#C9973A" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="playfair gold-text text-xl font-black tracking-tight leading-none">BgalHaircut</h1>
+          <p class="text-xs font-medium uppercase tracking-widest mt-0.5" style="color: var(--text-muted)">Dashboard Barber</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-5">
+        <!-- Live indicator -->
+        <div class="flex items-center gap-2">
+          <div class="status-dot"></div>
+          <span class="text-sm font-medium" style="color: var(--text-muted)">Sistem Aktif</span>
+        </div>
+        <!-- Clock -->
+        <div class="hidden sm:block text-right">
+          <p id="jam" class="playfair text-lg font-bold" style="color: var(--gold)">--:--</p>
+          <p id="tanggal" class="text-xs" style="color: var(--text-muted)">--</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════ MAIN ═══════════════════ -->
+  <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8">
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+      <!-- LEFT COLUMN — Now Serving + Actions -->
+      <div class="lg:col-span-3 flex flex-col gap-6">
+
+        <!-- Now Serving Card -->
+        <div class="serving-card p-6 sm:p-8 rounded-sm" style="border-radius: 2px;">
+          <div class="flex items-start justify-between mb-2">
+            <span class="badge">✦ Sedang Berlangsung</span>
+            <span class="text-xs font-medium" style="color: var(--text-muted)" id="durasi-layanan">Durasi: 00:00</span>
+          </div>
+
+          <p class="text-sm font-medium uppercase tracking-widest mb-3 mt-5" style="color: var(--text-muted); letter-spacing: 3px;">Sedang Dicukur</p>
+
+          <div class="flex items-end gap-6 mb-4">
+            <div class="queue-number" id="display-nomor-antrian">—</div>
+            <div class="pb-3">
+              <p class="text-3xl sm:text-4xl playfair font-bold" style="color: var(--text-primary);" id="display-nama-sedang">Menunggu...</p>
+              <p class="text-sm mt-1" style="color: var(--text-muted)">Pelanggan aktif</p>
+            </div>
+          </div>
+
+          <!-- Scissors divider -->
+          <div class="scissors-line mt-4">
+            <span style="font-size: 1.1rem;">✂</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 mt-5">
+            <div class="text-center">
+              <p class="text-2xl playfair font-bold" style="color: var(--gold)" id="stat-total">0</p>
+              <p class="text-xs uppercase tracking-wider mt-1" style="color: var(--text-muted)">Total Antrian</p>
+            </div>
+            <div class="text-center">
+              <p class="text-2xl playfair font-bold" style="color: var(--gold)" id="stat-selesai">0</p>
+              <p class="text-xs uppercase tracking-wider mt-1" style="color: var(--text-muted)">Selesai Hari Ini</p>
+            </div>
+            <div class="text-center">
+              <p class="text-2xl playfair font-bold" style="color: var(--gold)" id="stat-menunggu">0</p>
+              <p class="text-xs uppercase tracking-wider mt-1" style="color: var(--text-muted)">Menunggu</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Primary CTA -->
+          <button
+            onclick="panggilBerikutnya()"
+            class="btn-primary relative w-full py-5 px-6 flex items-center justify-center gap-3"
+            style="border-radius: 2px;"
+          >
+            <span class="relative z-10 flex items-center gap-3">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+              <span class="text-base">Selesai / Panggil Berikutnya</span>
+            </span>
+          </button>
+
+          <!-- Secondary: Add Manual -->
+          <button
+            onclick="bukaModalTambah()"
+            class="btn-secondary w-full py-5 px-6 flex items-center justify-center gap-3"
+            style="border-radius: 2px;"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+            </svg>
+            <span>Tambah Antrian Manual</span>
+          </button>
+        </div>
+
+        <!-- Quick add walk-in notice -->
+        <div class="flex items-start gap-3 px-4 py-3 rounded-sm" style="background: rgba(201,151,58,0.05); border: 1px solid rgba(201,151,58,0.15); border-radius: 2px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9973A" stroke-width="2" stroke-linecap="round" class="mt-0.5 flex-shrink-0">
+            <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+          </svg>
+          <p class="text-sm" style="color: var(--text-muted)">
+            Gunakan <span style="color: var(--gold)">Tambah Antrian Manual</span> untuk pelanggan walk-in yang tidak memiliki smartphone.
+          </p>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN — Queue List -->
+      <div class="lg:col-span-2">
+        <div class="card h-full" style="border-radius: 2px;">
+          <div class="px-6 py-5 border-b flex items-center justify-between" style="border-color: var(--border);">
+            <div>
+              <h2 class="playfair font-bold text-lg" style="color: var(--text-primary)">Antrian Selanjutnya</h2>
+              <p class="text-xs mt-0.5" style="color: var(--text-muted)">Urutan pelanggan berikutnya</p>
+            </div>
+            <span class="badge" id="badge-jumlah">0 Orang</span>
+          </div>
+
+          <div id="daftar-antrian" class="divide-y overflow-y-auto" style="divide-color: var(--border); max-height: 500px;">
+            <!-- Items akan diisi JavaScript -->
+            <div class="empty-shimmer" id="empty-state">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="mx-auto mb-3 opacity-30">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <p>Belum ada antrian</p>
+            </div>
+          </div>
+
+          <!-- Footer note -->
+          <div class="px-6 py-4 border-t" style="border-color: var(--border);">
+            <p class="text-xs text-center" style="color: var(--text-muted)">Estimasi ~15 menit per pelanggan</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ═══════════════════ MODAL TAMBAH MANUAL ═══════════════════ -->
+  <div
+    id="modal-tambah"
+    class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4"
+    style="display: none !important;"
+  >
+    <div class="modal-box w-full max-w-md p-8" onclick="event.stopPropagation()">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between mb-7">
+        <div>
+          <h3 class="playfair font-bold text-xl" style="color: var(--text-primary)">Tambah Antrian Manual</h3>
+          <p class="text-sm mt-1" style="color: var(--text-muted)">Untuk pelanggan walk-in</p>
+        </div>
+        <button onclick="tutupModalTambah()" class="w-8 h-8 flex items-center justify-center rounded-sm hover:opacity-70 transition-opacity" style="color: var(--text-muted); border: 1px solid var(--border);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Form -->
+      <div class="space-y-5">
+        <div>
+          <label class="block text-sm font-medium mb-2 uppercase tracking-wider" style="color: var(--text-muted); letter-spacing: 1.5px; font-size: 0.7rem;">
+            Nama Pelanggan
+          </label>
+          <input
+            id="input-nama"
+            type="text"
+            class="input-field"
+            placeholder="Masukkan nama pelanggan..."
+            onkeydown="if(event.key==='Enter') tambahAntrianManual()"
+          />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-2 uppercase tracking-wider" style="color: var(--text-muted); letter-spacing: 1.5px; font-size: 0.7rem;">
+            Layanan (Opsional)
+          </label>
+          <select class="input-field" id="input-layanan" style="appearance: none; cursor: pointer;">
+            <option value="potong">✂ Potong Rambut</option>
+            <option value="cukur">🪒 Cukur Jenggot</option>
+            <option value="komplit">✦ Potong + Cukur</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="flex gap-3 mt-7">
+        <button
+          onclick="tutupModalTambah()"
+          class="btn-secondary flex-1 py-3 px-4 text-sm"
+          style="border-radius: 2px;"
+        >
+          Batal
+        </button>
+        <button
+          onclick="tambahAntrianManual()"
+          class="btn-primary flex-1 py-3 px-4 text-sm relative"
+          style="border-radius: 2px;"
+        >
+          <span class="relative z-10">Masukkan ke Antrian</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ═══════════════════ JAVASCRIPT FIREBASE ═══════════════════ -->
+  <script type="module">
+    // 1. Import Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, push, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // 2. Konfigurasi Firebase (Dari Screenshot Lo)
+    const firebaseConfig = {
+      apiKey: "AIzaSyAgn3jOBGkUVETSLwM-agsu4-4ViuZsc8w",
+      authDomain: "bgalhaircut-app.firebaseapp.com",
+      databaseURL: "https://bgalhaircut-app-default-rtdb.firebaseio.com",
+      projectId: "bgalhaircut-app",
+      storageBucket: "bgalhaircut-app.firebasestorage.app",
+      messagingSenderId: "557394920675",
+      appId: "1:557394920675:web:ebfdb509d5605dc3b671d6"
+    };
+
+    // 3. Inisialisasi
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // 4. State Lokal
+    let state = {
+      sedangDilayani: null,
+      antrian: [],
+      nomorBerikutnya: 1,
+      totalSelesai: 0,
+    };
+
+    // 5. Listener Database Real-time (Membaca Data)
+    onValue(ref(db, 'sedangDilayani'), (snap) => {
+      state.sedangDilayani = snap.val();
+      renderSedangDilayani();
+      renderStats();
+    });
+
+    onValue(ref(db, 'antrian'), (snap) => {
+      const data = snap.val();
+      // Ubah object dari Firebase menjadi array
+      state.antrian = data ? Object.entries(data).map(([key, val]) => ({ key, ...val })) : [];
+      renderDaftarAntrian();
+      renderStats();
+    });
+
+    onValue(ref(db, 'meta'), (snap) => {
+      const data = snap.val();
+      if (data) {
+        state.nomorBerikutnya = data.nomorBerikutnya || 1;
+        state.totalSelesai = data.totalSelesai || 0;
+      }
+      renderStats();
+    });
+
+    // 6. Fungsi Render UI
+    function renderSedangDilayani() {
+      const el = state.sedangDilayani;
+      document.getElementById('display-nomor-antrian').textContent = el ? `#${el.nomorAntrian}` : '—';
+      document.getElementById('display-nama-sedang').textContent   = el ? el.nama : 'Menunggu...';
+    }
+
+    function renderDaftarAntrian() {
+      const container   = document.getElementById('daftar-antrian');
+      const emptyState  = document.getElementById('empty-state');
+      document.getElementById('badge-jumlah').textContent = `${state.antrian.length} Orang`;
+
+      if (state.antrian.length === 0) {
+        emptyState.style.display = 'block';
+        Array.from(container.querySelectorAll('.queue-item')).forEach(el => el.remove());
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      container.innerHTML = '';
+
+      state.antrian.forEach((item, index) => {
+        const estimasi = (index + 1) * 15;
+        const layananLabel = {
+          potong: '✂ Potong Rambut',
+          cukur:  '🪒 Cukur Jenggot',
+          komplit: '✦ Potong + Cukur',
+        }[item.layanan] || '✂ Potong Rambut';
+
+        const div = document.createElement('div');
+        div.className = 'queue-item px-6 py-4 flex items-center gap-4';
+        div.innerHTML = `
+          <div class="w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-sm"
+               style="background: rgba(201,151,58,0.08); border: 1px solid rgba(201,151,58,0.2);">
+            <span class="playfair font-bold text-sm" style="color: var(--gold)">${item.nomorAntrian}</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-sm truncate" style="color: var(--text-primary)">${item.nama}</p>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted)">${layananLabel}</p>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <p class="text-xs font-medium" style="color: var(--gold)">~${estimasi} mnt</p>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted)">Urutan ${index + 1}</p>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function renderStats() {
+      document.getElementById('stat-total').textContent    = state.nomorBerikutnya - 1;
+      document.getElementById('stat-selesai').textContent  = state.totalSelesai;
+      document.getElementById('stat-menunggu').textContent = state.antrian.length;
+    }
+
+    // 7. Actions (Menulis Data ke Database)
+    window.tambahAntrianManual = async function() {
+      const nama = document.getElementById('input-nama').value.trim();
+      const layanan = document.getElementById('input-layanan').value;
+
+      if (!nama) return tampilkanToast('⚠ Masukkan nama pelanggan terlebih dahulu.');
+
+      const pelangganBaru = {
+        nomorAntrian: state.nomorBerikutnya,
+        nama,
+        layanan,
+        waktuDaftar: new Date().toISOString(),
+        tipe: 'manual',
+      };
+
+      try {
+        // Jika belum ada yang dilayani, langsung masukkan ke 'sedangDilayani'
+        if (!state.sedangDilayani && state.antrian.length === 0) {
+          pelangganBaru.waktuMulai = new Date().toISOString();
+          await set(ref(db, 'sedangDilayani'), pelangganBaru);
+        } else {
+          // Push ke daftar antrian
+          await push(ref(db, 'antrian'), pelangganBaru);
+        }
+        
+        // Update nomor berikutnya
+        await set(ref(db, 'meta/nomorBerikutnya'), state.nomorBerikutnya + 1);
+        
+        tutupModalTambah();
+        tampilkanToast(`✓ ${nama} berhasil ditambahkan (#${pelangganBaru.nomorAntrian})`);
+      } catch (error) {
+        console.error("Error:", error);
+        tampilkanToast('❌ Gagal menambah antrian. Cek koneksi.');
+      }
+    };
+
+    window.panggilBerikutnya = async function() {
+      if (state.sedangDilayani) {
+        await set(ref(db, 'meta/totalSelesai'), state.totalSelesai + 1);
+        tampilkanToast(`✓ Selesai melayani ${state.sedangDilayani.nama}`);
+      }
+
+      if (state.antrian.length > 0) {
+        // Ambil orang pertama di antrian
+        const nextCustomer = state.antrian[0];
+        nextCustomer.waktuMulai = new Date().toISOString();
+        
+        // Pindahkan ke sedang dilayani
+        await set(ref(db, 'sedangDilayani'), {
+          nomorAntrian: nextCustomer.nomorAntrian,
+          nama: nextCustomer.nama,
+          layanan: nextCustomer.layanan,
+          waktuMulai: nextCustomer.waktuMulai,
+          tipe: nextCustomer.tipe
+        });
+        
+        // Hapus dia dari daftar antrian
+        await remove(ref(db, `antrian/${nextCustomer.key}`));
+      } else {
+        // Kosongkan sedang dilayani jika antrian habis
+        await remove(ref(db, 'sedangDilayani'));
+      }
+    };
+
+    // 8. Logika Modal & UI (Tetap sama)
+    window.bukaModalTambah = function() {
+      document.getElementById('modal-tambah').style.setProperty('display', 'flex', 'important');
+      document.getElementById('input-nama').focus();
+    };
+    window.tutupModalTambah = function() {
+      document.getElementById('modal-tambah').style.setProperty('display', 'none', 'important');
+      document.getElementById('input-nama').value = '';
+    };
+    document.getElementById('modal-tambah').addEventListener('click', window.tutupModalTambah);
+
+    function tampilkanToast(pesan) {
+      const toast = document.getElementById('toast');
+      toast.textContent = pesan;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    function updateJam() {
+      const now = new Date();
+      document.getElementById('jam').textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('tanggal').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+
+    function updateDurasi() {
+      if (!state.sedangDilayani?.waktuMulai) {
+        document.getElementById('durasi-layanan').textContent = 'Durasi: —';
+        return;
+      }
+      const delta = Math.floor((Date.now() - new Date(state.sedangDilayani.waktuMulai)) / 1000);
+      const m = String(Math.floor(delta / 60)).padStart(2, '0');
+      const s = String(delta % 60).padStart(2, '0');
+      document.getElementById('durasi-layanan').textContent = `Durasi: ${m}:${s}`;
+    }
+
+    // Init UI timers
+    updateJam();
+    setInterval(updateJam, 60000);
+    setInterval(updateDurasi, 1000);
+  </script>
+</body>
+</html>
